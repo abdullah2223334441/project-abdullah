@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>جدول المحاضرات التفاعلي</title>
+
+<style>
+body{
+  font-family: Tahoma;
+  direction: rtl;
+  background:#f2f2f2;
+  text-align:center;
+}
+
+h1{color:#2c3e50}
+
+.info-box{
+  width:280px;
+  background:#fff;
+  position:absolute;
+  top:10px;
+  right:10px;
+  padding:10px;
+  border-radius:8px;
+  box-shadow:0 0 6px #aaa;
+  font-size:13px;
+  text-align:right;
+}
+
+.info-box div{
+  margin-bottom:5px;
+}
+
+table{
+  width:90%;
+  margin:120px auto 20px auto;
+  border-collapse:collapse;
+  background:#fff;
+}
+
+th,td{
+  border:1px solid #999;
+  padding:10px;
+  min-width:110px;
+  position:relative;
+}
+
+th{
+  background:#34495e;
+  color:#fff;
+}
+
+.delete-btn{
+  position:absolute;
+  top:2px;
+  left:2px;
+  background:red;
+  color:#fff;
+  border:none;
+  border-radius:50%;
+  width:20px;
+  height:20px;
+  cursor:pointer;
+  display:none;
+}
+
+td:hover .delete-btn{
+  display:block;
+}
+
+.delete-time{
+  background:#e74c3c;
+  color:white;
+  border:none;
+  border-radius:4px;
+  padding:3px 6px;
+  cursor:pointer;
+  font-size:12px;
+}
+
+form{
+  background:#fff;
+  width:90%;
+  max-width:500px;
+  margin:20px auto;
+  padding:15px;
+  border-radius:10px;
+  box-shadow:0 0 8px #ccc;
+}
+
+input,select{
+  padding:8px;
+  margin:5px;
+}
+button{
+  padding:8px 15px;
+  border:none;
+  background:#3498db;
+  color:white;
+  border-radius:5px;
+  cursor:pointer;
+}
+button:hover{background:#2980b9}
+</style>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
+</head>
+
+<body>
+
+<h1>📚 جدول المحاضرات</h1>
+
+<!-- معلومات الطالب (ثابتة) -->
+<div class="info-box">
+  <div><b>الاسم:</b> عبدالله ابراهيم العبيد</div>
+  <div><b>الرقم الأكاديمي:</b> 445150583</div>
+  <div><b>اسم المشروع:</b> جدول المحاضرات</div>
+  <div><b>المقرر:</b> ريادة اعمال الحاسب وتقنية المعلومات</div>
+  <div><b>الكلية:</b> كلية الاتصالات والمعلومات</div>
+  <div><b>التخصص:</b> تقنية شبكات الحاسب</div>
+</div>
+
+<table id="schedule">
+<tr>
+  <th>الوقت / اليوم</th>
+  <th>الأحد</th>
+  <th>الاثنين</th>
+  <th>الثلاثاء</th>
+  <th>الأربعاء</th>
+  <th>الخميس</th>
+</tr>
+</table>
+
+<form>
+<h3>➕ إضافة محاضرة</h3>
+<input id="subject" placeholder="اسم المادة">
+<select id="day">
+  <option value="">اليوم</option>
+  <option value="1">الأحد</option>
+  <option value="2">الاثنين</option>
+  <option value="3">الثلاثاء</option>
+  <option value="4">الأربعاء</option>
+  <option value="5">الخميس</option>
+</select>
+<input id="time" placeholder="مثال: 8-10">
+<br><br>
+<!-- ✅ زر الإضافة المصحح -->
+<button type="button" onclick="addLecture()">إضافة محاضرة</button>
+<button type="button" onclick="resetTable()">إعادة تعيين الجدول</button>
+<button type="button" onclick="exportPDF()">تصدير PDF</button>
+</form>
+
+<script>
+const table=document.getElementById("schedule");
+const colors=["#1abc9c","#e67e22","#9b59b6","#2ecc71","#d35400"];
+const subjectColors={};
+
+function addLecture(){
+  const subject=document.getElementById("subject").value.trim();
+  const day=parseInt(document.getElementById("day").value);
+  const time=document.getElementById("time").value.trim();
+
+  if(!subject||!day||!time){
+    alert("الرجاء إدخال جميع البيانات");
+    return;
+  }
+
+  let row=null;
+  for(let i=1;i<table.rows.length;i++){
+    if(table.rows[i].cells[0].innerText.includes(time)){
+      row=table.rows[i];
+      break;
+    }
+  }
+
+  if(!row){
+    row=table.insertRow();
+    row.insertCell().innerHTML=time+
+      ' <button class="delete-time" onclick="deleteTime(this)">🗑</button>';
+    for(let i=1;i<=5;i++) row.insertCell().innerText="-";
+  }
+
+  if(!subjectColors[subject]){
+    subjectColors[subject]=colors[Math.floor(Math.random()*colors.length)];
+  }
+
+  row.cells[day].innerHTML=subject+
+    ' <button class="delete-btn" onclick="deleteLecture(this)">❌</button>';
+  row.cells[day].style.background=subjectColors[subject];
+  row.cells[day].style.color="white";
+
+  saveData();
+}
+
+function deleteLecture(btn){
+  const cell=btn.parentElement;
+  cell.innerText="-";
+  cell.style="";
+  saveData();
+}
+
+function deleteTime(btn){
+  table.deleteRow(btn.parentElement.parentElement.rowIndex);
+  saveData();
+}
+
+function resetTable(){
+  if(confirm("هل تريد تفريغ الجدول؟")){
+    while(table.rows.length>1) table.deleteRow(1);
+    localStorage.removeItem("schedule");
+  }
+}
+
+function saveData(){
+  localStorage.setItem("schedule",table.innerHTML);
+}
+
+function loadData(){
+  const data=localStorage.getItem("schedule");
+  if(data) table.innerHTML=data;
+}
+
+function exportPDF(){
+  const {jsPDF}=window.jspdf;
+  const doc=new jsPDF();
+  doc.text("جدول المحاضرات",105,15,{align:"center"});
+  doc.autoTable({html:"#schedule",startY:25});
+  doc.save("schedule.pdf");
+}
+
+loadData();
+</script>
+
+</body>
+</html>
